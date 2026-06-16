@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, favorites, watchlist, watchHistory, Favorite, WatchlistItem, WatchHistoryItem } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,190 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ─────────────────────────────────────────────────────────────────────────────
+// Favorites Management
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function addFavorite(userId: number, tmdbId: number, mediaType: "movie" | "tv", title?: string, posterPath?: string): Promise<Favorite | null> {
+  const db = await getDb();
+  if (!db) return null;
+
+  try {
+    const result = await db.insert(favorites).values({
+      userId,
+      tmdbId,
+      mediaType,
+      title,
+      posterPath,
+    });
+    return result[0] as any;
+  } catch (error) {
+    console.error("[Database] Failed to add favorite:", error);
+    return null;
+  }
+}
+
+export async function removeFavorite(userId: number, tmdbId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  try {
+    await db.delete(favorites).where(
+      and(eq(favorites.userId, userId), eq(favorites.tmdbId, tmdbId))
+    );
+    return true;
+  } catch (error) {
+    console.error("[Database] Failed to remove favorite:", error);
+    return false;
+  }
+}
+
+export async function getUserFavorites(userId: number): Promise<Favorite[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  try {
+    return await db.select().from(favorites).where(eq(favorites.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to get favorites:", error);
+    return [];
+  }
+}
+
+export async function isFavorite(userId: number, tmdbId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  try {
+    const result = await db
+      .select()
+      .from(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.tmdbId, tmdbId)))
+      .limit(1);
+    return result.length > 0;
+  } catch (error) {
+    console.error("[Database] Failed to check favorite:", error);
+    return false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Watchlist Management
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function addToWatchlist(userId: number, tmdbId: number, mediaType: "movie" | "tv", title?: string, posterPath?: string): Promise<WatchlistItem | null> {
+  const db = await getDb();
+  if (!db) return null;
+
+  try {
+    const result = await db.insert(watchlist).values({
+      userId,
+      tmdbId,
+      mediaType,
+      title,
+      posterPath,
+    });
+    return result[0] as any;
+  } catch (error) {
+    console.error("[Database] Failed to add to watchlist:", error);
+    return null;
+  }
+}
+
+export async function removeFromWatchlist(userId: number, tmdbId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  try {
+    await db.delete(watchlist).where(
+      and(eq(watchlist.userId, userId), eq(watchlist.tmdbId, tmdbId))
+    );
+    return true;
+  } catch (error) {
+    console.error("[Database] Failed to remove from watchlist:", error);
+    return false;
+  }
+}
+
+export async function getUserWatchlist(userId: number): Promise<WatchlistItem[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  try {
+    return await db.select().from(watchlist).where(eq(watchlist.userId, userId));
+  } catch (error) {
+    console.error("[Database] Failed to get watchlist:", error);
+    return [];
+  }
+}
+
+export async function isInWatchlist(userId: number, tmdbId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  try {
+    const result = await db
+      .select()
+      .from(watchlist)
+      .where(and(eq(watchlist.userId, userId), eq(watchlist.tmdbId, tmdbId)))
+      .limit(1);
+    return result.length > 0;
+  } catch (error) {
+    console.error("[Database] Failed to check watchlist:", error);
+    return false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Watch History Management
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function addToWatchHistory(
+  userId: number,
+  tmdbId: number,
+  mediaType: "movie" | "tv",
+  title?: string,
+  posterPath?: string,
+  season?: number,
+  episode?: number,
+  progressSeconds?: number,
+  totalSeconds?: number
+): Promise<WatchHistoryItem | null> {
+  const db = await getDb();
+  if (!db) return null;
+
+  try {
+    const result = await db.insert(watchHistory).values({
+      userId,
+      tmdbId,
+      mediaType,
+      title,
+      posterPath,
+      season,
+      episode,
+      progressSeconds,
+      totalSeconds,
+    });
+    return result[0] as any;
+  } catch (error) {
+    console.error("[Database] Failed to add to watch history:", error);
+    return null;
+  }
+}
+
+export async function getUserWatchHistory(userId: number, limit: number = 20): Promise<WatchHistoryItem[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  try {
+    return await db
+      .select()
+      .from(watchHistory)
+      .where(eq(watchHistory.userId, userId))
+      .orderBy((t) => t.watchedAt)
+      .limit(limit);
+  } catch (error) {
+    console.error("[Database] Failed to get watch history:", error);
+    return [];
+  }
+}

@@ -25,4 +25,54 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Favorites table for storing user's favorite movies and TV shows.
+ */
+export const favorites = mysqlTable("favorites", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tmdbId: int("tmdbId").notNull(),
+  mediaType: mysqlEnum("mediaType", ["movie", "tv"]).notNull(),
+  title: text("title"),
+  posterPath: text("posterPath"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Favorite = typeof favorites.$inferSelect;
+export type InsertFavorite = typeof favorites.$inferInsert;
+
+/**
+ * Watchlist table for storing movies/shows users want to watch.
+ */
+export const watchlist = mysqlTable("watchlist", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tmdbId: int("tmdbId").notNull(),
+  mediaType: mysqlEnum("mediaType", ["movie", "tv"]).notNull(),
+  title: text("title"),
+  posterPath: text("posterPath"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type WatchlistItem = typeof watchlist.$inferSelect;
+export type InsertWatchlistItem = typeof watchlist.$inferInsert;
+
+/**
+ * Watch history table for tracking what users have watched and their progress.
+ */
+export const watchHistory = mysqlTable("watchHistory", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  tmdbId: int("tmdbId").notNull(),
+  mediaType: mysqlEnum("mediaType", ["movie", "tv"]).notNull(),
+  title: text("title"),
+  posterPath: text("posterPath"),
+  season: int("season"), // For TV shows
+  episode: int("episode"), // For TV shows
+  watchedAt: timestamp("watchedAt").defaultNow().notNull(),
+  progressSeconds: int("progressSeconds").default(0), // For resume functionality
+  totalSeconds: int("totalSeconds"), // Total duration
+});
+
+export type WatchHistoryItem = typeof watchHistory.$inferSelect;
+export type InsertWatchHistoryItem = typeof watchHistory.$inferInsert;
